@@ -248,6 +248,8 @@ input { user-select: text; -webkit-user-select: text; }
 
   <!-- Left Sidebar (Desktop View) -->
   <aside class="hidden md:flex md:w-64 lg:w-80 bg-zinc-900 border-r border-zinc-800 flex-col z-20 shrink-0 overflow-y-auto">
+    <div id="multi-side" class="multi-panel hidden p-4"></div>
+    <div id="library-side">
     <div class="p-4 border-b border-zinc-800">
       <h2 class="text-sm font-bold text-zinc-100">Tongkat</h2>
       <p class="text-xs text-zinc-400 mt-0.5 mb-3">Klik untuk memasang di kanvas.</p>
@@ -256,6 +258,7 @@ input { user-select: text; -webkit-user-select: text; }
     <div class="p-4">
       <h2 class="text-sm font-bold text-zinc-100 mb-3">Struktur siap pakai</h2>
       <div class="grid grid-cols-2 gap-2" id="sidebar-presets"></div>
+    </div>
     </div>
   </aside>
 
@@ -269,6 +272,7 @@ input { user-select: text; -webkit-user-select: text; }
         <div>
           <span class="text-[10px] md:text-xs text-zinc-400 block">Jumlah tongkat</span>
           <span id="hud-stick-count" class="text-sm md:text-base font-bold font-display text-amber-400">0 batang</span>
+          <div id="hud-by-size" class="flex gap-3 mt-1 text-[11px] md:text-xs text-zinc-400 tabular-nums"></div>
         </div>
         <div class="h-6 md:h-7 w-px bg-zinc-800"></div>
         <div>
@@ -330,6 +334,9 @@ input { user-select: text; -webkit-user-select: text; }
     </div>
   </div>
 </section>
+
+<!-- Daftar pilih banyak (HP) -->
+<section id="multi-mobile" class="multi-panel hidden md:hidden shrink-0 max-h-[34dvh] overflow-y-auto bg-zinc-900 border-t border-amber-500/30 px-3 py-2.5 z-30"></section>
 
 <!-- Bottom Navbar (HP) -->
 <nav id="bottom-nav" class="md:hidden shrink-0 grid grid-cols-4 bg-zinc-900 border-t border-zinc-800 safe-bottom z-30">
@@ -686,6 +693,7 @@ function rebuildOutlines() {
 
 function updateSelectionHighlights(syncInputs = true) {
   rebuildOutlines();
+  renderMultiPanel();
   const toolbar = document.getElementById('canva-toolbar');
 
   if (state.selectedSticks.length === 0) {
@@ -708,6 +716,11 @@ function updateSelectionHighlights(syncInputs = true) {
 
 function positionCanvaElementsScreen(targetMesh) {
   const toolbar = document.getElementById('canva-toolbar');
+  // Panel XYZ terbuka: sembunyikan kotak agar tongkat tidak terhalang
+  if (!document.getElementById('advanced-bar').classList.contains('hidden')) {
+    toolbar.classList.remove('visible');
+    return;
+  }
   toolbar.classList.add('visible');
   const pos = targetMesh.position.clone();
   pos.project(camera);
@@ -789,57 +802,66 @@ function onPointerDown(e) {
   const hitObj = intersects[0].object;
 
   if (hitObj === groundPlane) {
-    deselectStick();
-  } else {
-    let topStick = hitObj;
-    while (topStick.parent && topStick.parent !== scene) topStick = topStick.parent;
+    // Saat pilih banyak, memutar kamera tidak boleh menghapus pilihan
+    if (!state.multiSelectMode) deselectStick();
+    return;
+  }
 
-    if (topStick.userData && topStick.userData.isStick) {
-      selectStick(topStick, e.shiftKey);
+  let topStick = hitObj;
+  while (topStick.parent && topStick.parent !== scene) topStick = topStick.parent;
+  if (!topStick.userData || !topStick.userData.isStick) return;
 
-      if (!topStick.userData.isLocked) {
-        state.isDraggingStick = true;
-        state.draggedStick = topStick;
+  const append = e.shiftKey || state.multiSelectMode;
+  const wasSelected = append && state.selectedSticks.includes(topStick);
+  if (!wasSelected) selectStick(topStick, append);
 
-        const normal = camera.getWorldDirection(new THREE.Vector3()).negate();
-        state.dragPlane.setFromNormalAndCoplanarPoint(normal, topStick.position);
-
-        controls.enabled = false;
-      }
-    }
+  // Geser baru dimulai setelah jari bergerak; ketuk saja = pilih/lepas
+  state.press = { stick: topStick, x: e.clientX, y: e.clientY, wasSelected, moved: false, offset: new THREE.Vector3() };
+  controls.enabled = false;
+  if (!topStick.userData.isLocked) {
+    const normal = camera.getWorldDirection(new THREE.Vector3()).negate();
+    state.dragPlane.setFromNormalAndCoplanarPoint(normal, topStick.position);
+    const hit = new THREE.Vector3();
+    if (raycaster.ray.intersectPlane(state.dragPlane, hit)) state.press.offset.copy(topStick.position).sub(hit);
+    state.isDraggingStick = true;
+    state.draggedStick = topStick;
   }
 }
 
 function onPointerMove(e) {
+  const press = state.press;
+  if (!press) return;
+  if (!press.moved && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) return;
+  press.moved = true;
+  if (!state.isDraggingStick || !state.draggedStick) return;
+
   const rect = renderer.domElement.getBoundingClientRect();
   mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
   mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(mouse, camera);
+  if (!raycaster.ray.intersectPlane(state.dragPlane, state.dragPlaneIntersection)) return;
 
-  if (state.isDraggingStick && state.draggedStick) {
-    if (raycaster.ray.intersectPlane(state.dragPlane, state.dragPlaneIntersection)) {
-      const targetPos = state.dragPlaneIntersection.clone();
-      const finalPos = calculateSmartSnap(targetPos, state.draggedStick);
-
-      const delta = finalPos.clone().sub(state.draggedStick.position);
-      state.selectedSticks.forEach(st => {
-        if (!st.userData.isLocked) st.position.add(delta);
-      });
-
-      updateSelectionHighlights();
-    }
-  }
+  const targetPos = state.dragPlaneIntersection.clone().add(press.offset);
+  const finalPos = calculateSmartSnap(targetPos, state.draggedStick);
+  const delta = finalPos.sub(state.draggedStick.position);
+  state.selectedSticks.forEach(st => {
+    if (!st.userData.isLocked) st.position.add(delta);
+  });
+  updateSelectionHighlights();
 }
 
 function onPointerUp(e) {
+  const press = state.press;
+  state.press = null;
   try { if (e && renderer?.domElement.hasPointerCapture(e.pointerId)) renderer.domElement.releasePointerCapture(e.pointerId); } catch (_) {}
-  if (state.isDraggingStick) {
-    state.isDraggingStick = false;
-    state.draggedStick = null;
-    lastSnapState = false;
-    controls.enabled = true;
-    saveStateToHistory();
-  }
+  if (!press) return;
+  const moved = state.isDraggingStick && press.moved;
+  state.isDraggingStick = false;
+  state.draggedStick = null;
+  lastSnapState = false;
+  controls.enabled = true;
+  if (moved) saveStateToHistory();
+  else if (!press.moved && press.wasSelected && e.type === 'pointerup') selectStick(press.stick, true);
 }
 
 function rotateSelectedQuick(angleDeg) {
@@ -915,6 +937,73 @@ function paintStickMesh(stick, colorId) {
   showToast(`Warna: ${colorDef.name}`);
 }
 
+function sticksOfSize(stickId) {
+  return state.sticksInScene.filter(st => st.userData.stickId === stickId);
+}
+
+function renderMultiPanel() {
+  const on = state.multiSelectMode;
+  const advanced = !document.getElementById('advanced-bar').classList.contains('hidden');
+  document.getElementById('library-side').classList.toggle('hidden', on);
+  document.getElementById('multi-side').classList.toggle('hidden', !on);
+  document.getElementById('multi-mobile').classList.toggle('hidden', !on || advanced);
+  if (!on) return;
+
+  const picked = new Set(state.selectedSticks);
+  const groups = PIONEERING_STICKS.map(def => {
+    const list = sticksOfSize(def.id);
+    if (!list.length) return '';
+    const all = list.every(st => picked.has(st));
+    const rows = list.map((st, i) => {
+      const sel = picked.has(st), color = getColorDef(st.userData.colorId);
+      return `<button data-id="${st.userData.id}" aria-pressed="${sel}" class="flex items-center gap-2 px-2.5 rounded-lg border text-xs text-left ${sel ? 'border-amber-500 bg-amber-500/10 text-amber-300' : 'border-zinc-800 bg-zinc-950 text-zinc-300'}">
+        <i class="${sel ? 'fa-solid fa-square-check' : 'fa-regular fa-square'}"></i>
+        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color.hex}"></span>
+        <span class="truncate">Tongkat ${i + 1}</span>${st.userData.isLocked ? '<i class="fa-solid fa-lock ml-auto text-zinc-500"></i>' : ''}
+      </button>`;
+    }).join('');
+    return `<div class="mt-3">
+      <div class="flex items-center justify-between gap-2 mb-1.5">
+        <span class="text-xs font-bold text-zinc-100">${def.length * 10} cm <span class="font-normal text-zinc-400">(${list.length} batang)</span></span>
+        <button data-size="${def.id}" class="text-xs font-semibold text-amber-400 px-2">${all ? 'Lepas semua' : 'Pilih semua'}</button>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5">${rows}</div>
+    </div>`;
+  }).join('');
+
+  const html = `<div class="flex items-center justify-between gap-2">
+      <h2 class="text-sm font-bold text-zinc-100">${picked.size} dipilih</h2>
+      <div class="flex gap-1.5">
+        <button data-clear class="px-3 rounded-lg border border-zinc-700 text-xs font-semibold">Kosongkan</button>
+        <button data-done class="px-3 rounded-lg bg-amber-500 text-zinc-950 text-xs font-bold">Selesai</button>
+      </div>
+    </div>${groups || '<p class="text-xs text-zinc-400 mt-3">Belum ada tongkat di kanvas.</p>'}`;
+
+  document.querySelectorAll('.multi-panel').forEach(panel => {
+    if (panel.lastHtml === html) return;  // hindari menggambar ulang saat tongkat digeser
+    panel.lastHtml = html;
+    panel.innerHTML = html;
+    panel.onclick = onMultiPanelClick;
+  });
+}
+
+function onMultiPanelClick(e) {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.hasAttribute('data-done')) return toggleMultiSelectMode();
+  if (b.hasAttribute('data-clear')) return deselectStick();
+  if (b.dataset.size) {
+    const list = sticksOfSize(b.dataset.size);
+    const all = list.every(st => state.selectedSticks.includes(st));
+    state.selectedSticks = state.selectedSticks.filter(st => !list.includes(st));
+    if (!all) state.selectedSticks.push(...list);
+  } else {
+    const st = state.sticksInScene.find(x => x.userData.id === b.dataset.id);
+    if (st) return selectStick(st);
+  }
+  updateSelectionHighlights();
+}
+
 function toggleMultiSelectMode() {
   state.multiSelectMode = !state.multiSelectMode;
   const btn = document.getElementById('btn-multi-select');
@@ -924,6 +1013,8 @@ function toggleMultiSelectMode() {
   } else {
     btn.classList.remove('bg-amber-500/20', 'border-amber-500', 'text-amber-400');
   }
+  if (state.multiSelectMode) closeAdvancedSettings();
+  renderMultiPanel();
 }
 
 function resetSelectedRotation() {
@@ -1250,6 +1341,8 @@ function openAdvancedSettings() {
   document.getElementById('advanced-bar').classList.remove('hidden');
   document.getElementById('bottom-nav').classList.add('hidden'); // HP: gantikan bottom navbar
   document.getElementById('btn-advanced').classList.add('tb-active');
+  document.getElementById('canva-toolbar').classList.remove('visible');
+  renderMultiPanel();
   syncInspectorFields(state.selectedSticks[0]);
   updateInspectorState();
 }
@@ -1258,6 +1351,7 @@ function closeAdvancedSettings() {
   document.getElementById('advanced-bar').classList.add('hidden');
   document.getElementById('bottom-nav').classList.remove('hidden'); // md:hidden tetap menyembunyikan di desktop
   document.getElementById('btn-advanced').classList.remove('tb-active');
+  renderMultiPanel();
 }
 
 function buildNumFields() {
@@ -1556,6 +1650,7 @@ function showHome() {
   if (state.editorOpen) { clearTimeout(autosaveTimer); persistCurrentProject({ thumb: true }); }
   state.editorOpen = false;
   deselectStick(); closeMobileSheets(); closeAdvancedSettings();
+  if (state.multiSelectMode) toggleMultiSelectMode();
   document.getElementById('editor-view').classList.add('hidden');
   document.getElementById('home-view').classList.remove('hidden');
   renderHome();
@@ -1781,6 +1876,9 @@ function initApp() {
 
 function updateStickCountHUD() {
   document.getElementById('hud-stick-count').innerText = `${state.sticksInScene.length} batang`;
+  document.getElementById('hud-by-size').innerHTML = PIONEERING_STICKS.map(def =>
+    `<span>${def.length * 10} cm: <b class="text-zinc-100">${sticksOfSize(def.id).length}</b></span>`).join('');
+  renderMultiPanel();
 }
 
 function onWindowResize() {
