@@ -5,64 +5,78 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>PioneerCraft</title>
 <script src="https://cdn.tailwindcss.com"></script>
+<script>
+// Palet "buku saku pramuka": hitam hangat, cokelat seragam, warna tali, merah hasduk
+tailwind.config = { theme: { extend: { colors: {
+  zinc:  { 100:'#F1EBDE', 200:'#E2DACA', 300:'#CBC2B1', 400:'#A89E8D', 500:'#8E8474', 600:'#6E6557', 700:'#423B31', 800:'#2C2721', 900:'#191612', 950:'#0E0D0B' },
+  amber: { 300:'#EBD3A4', 400:'#DDBB80', 500:'#CDA465', 600:'#A98248' },
+  hasduk:{ 400:'#D2483C', 500:'#B8352B' }
+} } } };
+</script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <style>
-body { font-family: 'Plus Jakarta Sans', sans-serif; user-select: none; overflow: hidden; touch-action: manipulation; overscroll-behavior: none; background: #09090b; color: #f4f4f5; }
+body { font-family: 'Archivo', system-ui, sans-serif; user-select: none; overflow: hidden; touch-action: manipulation; overscroll-behavior: none; background: #0E0D0B; color: #F1EBDE; }
 button { min-height: 42px; }
 .safe-bottom { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
-.font-display { font-family: 'Space Grotesk', sans-serif; }
+.font-display { font-family: 'Archivo', system-ui, sans-serif; font-stretch: 122%; font-weight: 800; }
+:focus-visible { outline: 2px solid #EBD3A4; outline-offset: 2px; }
+.art svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.draw .st { opacity: 0; animation: rakit .3s ease-out forwards; }
+@keyframes rakit { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .draw .st { opacity: 1; animation: none; } * { transition: none !important; } }
+.rope { height: 10px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10'%3E%3Cpath d='M0 3H14M0 7H14' stroke='%236E5A3C' stroke-width='1'/%3E%3Cpath d='M2 7.5L9 2.5M9 7.5L16 2.5M-5 7.5L2 2.5' stroke='%23CDA465' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x; }
 ::-webkit-scrollbar { width: 5px; height: 5px; }
-::-webkit-scrollbar-track { background: #09090b; }
-::-webkit-scrollbar-thumb { background: #27272a; border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+::-webkit-scrollbar-track { background: #0E0D0B; }
+::-webkit-scrollbar-thumb { background: #2C2721; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #423B31; }
 canvas { outline: none; display: block; touch-action: none; }
-.wood-pattern { background-color: #09090b; background-image: radial-gradient(#27272a 1.5px, transparent 1.5px); background-size: 16px 16px; }
-.view-btn-active { background-color: #f59e0b !important; color: #09090b !important; border-color: #f59e0b !important; font-weight: 700 !important; }
-.stick-option-active { border-color: #f59e0b !important; background: #f59e0b1a !important; color: #fbbf24 !important; font-weight: 700 !important; }
+.wood-pattern { background-color: #0E0D0B; }
+.view-btn-active { background-color: #CDA465 !important; color: #0E0D0B !important; border-color: #CDA465 !important; font-weight: 700 !important; }
+.stick-option-active { border-color: #CDA465 !important; background: #CDA4651f !important; color: #EBD3A4 !important; font-weight: 700 !important; }
 
 /* Canva-style floating contextual toolbar (dark) */
 #canva-toolbar {
   position: absolute; z-index: 40; display: none;
-  background: rgba(24, 24, 27, 0.95);
+  background: rgba(25, 22, 18, 0.96);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(245, 158, 11, 0.4);
+  border: 1px solid rgba(205, 164, 101, 0.4);
   border-radius: 14px;
   padding: 4px 6px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.05);
   width: max-content; max-width: calc(100% - 16px); white-space: nowrap;
 }
 #canva-toolbar.visible { display: flex; align-items: center; gap: 2px; }
-#canva-toolbar button { display: flex; align-items: center; gap: 6px; min-width: 38px; min-height: 38px; padding: 4px 10px; justify-content: center; border-radius: 10px; font-size: 12px; font-weight: 600; color: #e4e4e7; transition: background .15s, color .15s; }
-#canva-toolbar button:hover { background: #27272a; color: #fbbf24; }
+#canva-toolbar button { display: flex; align-items: center; gap: 6px; min-width: 38px; min-height: 38px; padding: 4px 10px; justify-content: center; border-radius: 10px; font-size: 12px; font-weight: 600; color: #E2DACA; transition: background .15s, color .15s; }
+#canva-toolbar button:hover { background: #2C2721; color: #EBD3A4; }
 #canva-toolbar button.tb-danger { color: #f87171; }
 #canva-toolbar button.tb-danger:hover { background: rgba(239, 68, 68, .18); color: #fca5a5; }
-#canva-toolbar button.tb-active { background: #f59e0b; color: #09090b; }
-.tb-sep { width: 1px; height: 20px; background: #3f3f46; margin: 0 2px; }
+#canva-toolbar button.tb-active { background: #CDA465; color: #0E0D0B; }
+.tb-sep { width: 1px; height: 20px; background: #423B31; margin: 0 2px; }
 
 .bottom-sheet { transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); transform: translateY(100%); }
 .bottom-sheet.open { transform: translateY(0); }
 
 /* Numeric field with ▲▼ stepper (works on desktop and phone) */
-.num-field { display: flex; align-items: stretch; background: #09090b; border: 1px solid #27272a; border-radius: 10px; overflow: hidden; height: 40px; }
-.num-field:focus-within { border-color: #f59e0b; }
-.num-field .axis { display: flex; align-items: center; justify-content: center; width: 22px; font-size: 11px; font-weight: 800; background: #18181b; border-right: 1px solid #27272a; }
+.num-field { display: flex; align-items: stretch; background: #0E0D0B; border: 1px solid #2C2721; border-radius: 10px; overflow: hidden; height: 40px; }
+.num-field:focus-within { border-color: #CDA465; }
+.num-field .axis { display: flex; align-items: center; justify-content: center; width: 22px; font-size: 11px; font-weight: 800; background: #191612; border-right: 1px solid #2C2721; }
 .num-field input { width: 100%; min-width: 0; background: transparent; border: 0; outline: 0; color: #fff; text-align: right; font-family: ui-monospace, monospace; font-size: 14px; padding: 0 8px; -moz-appearance: textfield; user-select: text; }
 .num-field input::-webkit-inner-spin-button, .num-field input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-.num-field .steppers { display: flex; flex-direction: column; width: 30px; border-left: 1px solid #27272a; flex-shrink: 0; }
-.num-field .steppers button { flex: 1; min-height: 0; height: 20px; display: flex; align-items: center; justify-content: center; color: #a1a1aa; font-size: 9px; background: #18181b; touch-action: none; }
-.num-field .steppers button + button { border-top: 1px solid #27272a; }
-.num-field .steppers button:hover { color: #fbbf24; }
-.num-field .steppers button:active { background: #f59e0b; color: #09090b; }
+.num-field .steppers { display: flex; flex-direction: column; width: 30px; border-left: 1px solid #2C2721; flex-shrink: 0; }
+.num-field .steppers button { flex: 1; min-height: 0; height: 20px; display: flex; align-items: center; justify-content: center; color: #A89E8D; font-size: 9px; background: #191612; touch-action: none; }
+.num-field .steppers button + button { border-top: 1px solid #2C2721; }
+.num-field .steppers button:hover { color: #EBD3A4; }
+.num-field .steppers button:active { background: #CDA465; color: #0E0D0B; }
 .insp-disabled { opacity: .4; pointer-events: none; }
 
 @media (max-width: 768px) {
   header { height: 54px !important; padding-left: 10px !important; padding-right: 10px !important; }
   .canvas-hud { top: 8px !important; left: 8px !important; right: 8px !important; }
   .canvas-hud > div:first-child { padding: 7px 9px !important; gap: 8px !important; }
-  .canvas-hud > div:first-child > div:nth-child(3) { display: none; }
+  .canvas-hud > div:first-child > div:nth-child(n+2) { display: none; }
   #canva-toolbar button span { display: none; }
   #canva-toolbar button { padding: 4px 8px; }
   .bottom-sheet { max-height: 68dvh; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
@@ -77,7 +91,7 @@ input { user-select: text; -webkit-user-select: text; }
 
 /* Sheet tidak melebar di tablet/desktop */
 @media (min-width: 768px) {
-  .bottom-sheet { max-width: 32rem; margin-left: auto; margin-right: auto; border-left: 1px solid #27272a; border-right: 1px solid #27272a; }
+  .bottom-sheet { max-width: 32rem; margin-left: auto; margin-right: auto; border-left: 1px solid #2C2721; border-right: 1px solid #2C2721; }
 }
 
 /* HP landscape / layar pendek: padatkan semuanya */
@@ -89,6 +103,7 @@ input { user-select: text; -webkit-user-select: text; }
   .num-field { height: 34px; }
   .num-field .steppers button { height: 17px; }
   #bottom-nav span { display: none; }
+  #sidebar-presets { grid-template-columns: 1fr 1fr; }
   #bottom-nav button { min-height: 40px; }
   .canvas-hud { display: none !important; }
   aside { width: 13rem !important; }
@@ -99,65 +114,59 @@ input { user-select: text; -webkit-user-select: text; }
 
 <!-- ========== BERANDA ========== -->
 <div id="home-view" class="fixed inset-0 z-[60] overflow-y-auto bg-zinc-950">
-  <div class="sticky top-0 z-10 bg-zinc-950/90 backdrop-blur border-b border-zinc-800">
-    <div class="max-w-6xl mx-auto h-14 px-4 md:px-8 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
-          <i class="fa-solid fa-shapes text-zinc-950 text-lg"></i>
-        </div>
-        <h1 class="font-display font-bold text-base md:text-lg tracking-tight text-white leading-none">PIONEER<span class="text-amber-500">CRAFT</span></h1>
+  <div class="sticky top-0 z-10 bg-zinc-950 border-b border-zinc-800">
+    <div class="max-w-6xl mx-auto h-16 px-4 md:px-8 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <svg viewBox="0 0 32 32" class="w-8 h-8" aria-hidden="true">
+          <g stroke="#CDA465" stroke-width="3.2" stroke-linecap="round"><path d="M16 4 5 29"/><path d="M16 4v23"/><path d="M16 4l11 25"/></g>
+          <path d="M11.6 9.500h8.800M11 12.300h10" stroke="#D2483C" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <h1 class="font-display text-base md:text-lg text-zinc-100 leading-none">PioneerCraft</h1>
       </div>
-      <div class="flex items-center gap-2">
-        <button onclick="importProjectJSON()" title="Impor file JSON" class="h-10 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-semibold flex items-center gap-2 transition">
-          <i class="fa-solid fa-file-import text-amber-500"></i><span class="hidden sm:inline">Impor</span>
-        </button>
-        <button onclick="newProject()" class="hidden sm:flex h-10 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold items-center gap-2 transition">
-          <i class="fa-solid fa-plus"></i>Desain baru
-        </button>
-      </div>
+      <button onclick="importProjectJSON()" title="Impor file JSON" class="h-10 px-3 rounded-lg border border-zinc-700 hover:border-amber-500 text-sm font-semibold flex items-center gap-2 transition">
+        <i class="fa-solid fa-file-import text-amber-500"></i><span class="hidden sm:inline">Impor</span>
+      </button>
     </div>
   </div>
 
-  <main class="max-w-6xl mx-auto px-4 md:px-8 pt-5 md:pt-8 pb-28 md:pb-12">
-    <!-- Hero -->
-    <section class="relative overflow-hidden rounded-3xl border border-amber-500/20 bg-gradient-to-br from-amber-500/20 via-zinc-900 to-zinc-900 p-5 sm:p-8 md:p-10">
-      <div class="relative z-10 max-w-lg">
-        <h2 class="font-display font-bold text-2xl sm:text-3xl md:text-4xl leading-tight text-white">Mau rakit apa hari ini?</h2>
-        <p class="text-sm md:text-base text-zinc-400 mt-2">Rancang struktur pioneering 3D dengan seret &amp; snap. Karyamu tersimpan otomatis.</p>
-        <button onclick="newProject()" class="mt-5 h-11 px-5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-sm font-bold inline-flex items-center gap-2 transition">
+  <main class="max-w-6xl mx-auto px-4 md:px-8 pb-28 md:pb-12">
+    <section class="grid md:grid-cols-[1.15fr_1fr] items-center gap-4 md:gap-10 py-6 md:py-10">
+      <div class="order-2 md:order-1">
+        <h2 class="font-display text-[1.75rem] sm:text-5xl lg:text-[3.5rem] leading-[1.06] text-zinc-100 [text-wrap:balance]">Mau rakit apa hari ini?</h2>
+        <p class="text-base text-zinc-400 mt-4 max-w-md leading-relaxed">Coba dulu rancangan pionering-mu dalam 3D sebelum mengikat tongkat di lapangan.</p>
+        <button onclick="newProject()" class="mt-6 h-12 px-6 rounded-lg bg-hasduk-500 hover:bg-hasduk-400 text-white text-sm font-bold inline-flex items-center gap-2.5 transition">
           <i class="fa-solid fa-plus"></i>Mulai desain
         </button>
       </div>
-      <div class="absolute right-4 md:right-10 top-1/2 -translate-y-1/2 text-6xl md:text-8xl opacity-25 sm:opacity-60 select-none pointer-events-none">🗼🌉</div>
+      <div id="hero-art" class="art order-1 md:order-2 h-56 sm:h-72 md:h-[25rem]" role="img" aria-label="Gambar menara pandang dari tongkat yang diikat tali, dengan bendera merah putih"></div>
     </section>
 
-    <!-- Template -->
-    <section class="mt-7 md:mt-9">
-      <h3 class="font-bold text-sm md:text-base text-zinc-100 mb-3">Mulai dari template</h3>
-      <div id="template-row" class="no-scrollbar flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 md:mx-0 md:px-0 snap-x"></div>
+    <div class="rope" aria-hidden="true"></div>
+
+    <section class="mt-7">
+      <h3 class="font-bold text-base text-zinc-100 mb-3">Mulai dari template</h3>
+      <div id="template-row" class="no-scrollbar flex lg:grid lg:grid-cols-7 gap-3 overflow-x-auto pb-2 -mx-4 px-4 md:mx-0 md:px-0 snap-x"></div>
     </section>
 
-    <!-- Karya -->
-    <section class="mt-7 md:mt-9">
+    <section class="mt-9">
       <div class="flex items-center justify-between gap-3 mb-3">
-        <h3 class="font-bold text-sm md:text-base text-zinc-100">Karya kamu <span id="home-count" class="ml-1 text-xs font-mono text-zinc-500"></span></h3>
+        <h3 class="font-bold text-base text-zinc-100">Karya kamu <span id="home-count" class="ml-1 text-sm font-normal text-zinc-500"></span></h3>
         <div id="home-search-wrap" class="relative w-40 sm:w-60 hidden">
           <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-zinc-500"></i>
-          <input id="home-search" oninput="renderHome()" placeholder="Cari karya..." class="w-full h-10 bg-zinc-900 border border-zinc-800 focus:border-amber-500 rounded-xl pl-9 pr-3 text-sm outline-none">
+          <input id="home-search" oninput="renderHome()" placeholder="Cari karya..." class="w-full h-10 bg-zinc-900 border border-zinc-800 focus:border-amber-500 rounded-lg pl-9 pr-3 text-sm outline-none">
         </div>
       </div>
       <div id="project-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4"></div>
-      <div id="home-empty" class="hidden text-center border border-dashed border-zinc-800 rounded-3xl py-12 px-6">
-        <div class="text-5xl mb-3">🪵</div>
+      <div id="home-empty" class="hidden text-center border border-dashed border-zinc-700 rounded-xl py-8 px-6">
+        <div id="empty-art" class="art h-24 max-w-[14rem] mx-auto mb-3" aria-hidden="true"></div>
         <p id="home-empty-title" class="font-bold text-zinc-200">Belum ada karya</p>
         <p id="home-empty-text" class="text-sm text-zinc-500 mt-1">Pilih template di atas atau buat desain baru untuk memulai.</p>
       </div>
-      <p class="mt-10 text-[11px] text-zinc-600 text-center">Karya disimpan di perangkat ini. Pakai menu ⋮ &rarr; Ekspor JSON untuk membuat cadangan.</p>
+      <p class="mt-10 text-xs text-zinc-500 text-center">Karya disimpan di perangkat ini. Pakai menu &#8942; lalu Ekspor JSON untuk membuat cadangan.</p>
     </section>
   </main>
 
-  <!-- FAB (HP) -->
-  <button onclick="newProject()" aria-label="Desain baru" class="sm:hidden fixed right-4 z-20 w-14 h-14 rounded-full bg-amber-500 text-zinc-950 text-xl shadow-xl shadow-amber-500/30 flex items-center justify-center" style="bottom:max(16px, env(safe-area-inset-bottom))">
+  <button onclick="newProject()" aria-label="Desain baru" class="sm:hidden fixed right-4 z-20 w-14 h-14 rounded-full bg-hasduk-500 text-white text-xl shadow-xl shadow-black/60 flex items-center justify-center" style="bottom:max(16px, env(safe-area-inset-bottom))">
     <i class="fa-solid fa-plus"></i>
   </button>
 </div>
@@ -166,7 +175,7 @@ input { user-select: text; -webkit-user-select: text; }
 <div id="card-menu" class="hidden fixed z-[70] w-52 bg-zinc-900 border border-zinc-700 rounded-xl shadow-2xl p-1.5 text-sm"></div>
 
 <!-- Dialog (pengganti prompt/confirm bawaan browser, aman untuk WebView/APK) -->
-<div id="dialog-overlay" class="hidden fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+<div id="dialog-overlay" class="hidden fixed inset-0 z-[80] bg-black/70 flex items-end sm:items-center justify-center p-4">
   <div class="w-full max-w-sm bg-zinc-900 border border-zinc-800 rounded-2xl p-5 shadow-2xl">
     <h3 id="dialog-title" class="font-bold text-base text-white"></h3>
     <p id="dialog-message" class="hidden text-sm text-zinc-400 mt-1"></p>
@@ -182,18 +191,15 @@ input { user-select: text; -webkit-user-select: text; }
 <div id="editor-view" class="hidden h-[100dvh] w-screen flex flex-col overflow-hidden">
 
 <!-- Top Navigation Bar -->
-<header class="bg-zinc-900/90 backdrop-blur border-b border-zinc-800 h-14 px-4 flex items-center justify-between shrink-0 z-30">
+<header class="bg-zinc-900/90 border-b border-zinc-800 h-14 px-4 flex items-center justify-between shrink-0 z-30">
   <div class="flex items-center gap-2 md:gap-3 min-w-0">
     <button onclick="goHome()" title="Beranda" class="w-10 h-10 shrink-0 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-amber-400 flex items-center justify-center transition"><i class="fa-solid fa-house"></i></button>
-    <div class="hidden lg:flex w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 items-center justify-center shadow-lg shadow-amber-500/20">
-      <i class="fa-solid fa-shapes text-zinc-950 font-black text-lg"></i>
-    </div>
-    <div class="hidden lg:block">
-      <h1 class="font-display font-bold text-base md:text-lg tracking-tight text-white flex items-center gap-2 leading-none">
-        PIONEER<span class="text-amber-500">CRAFT</span>
-        <span class="text-[10px] uppercase font-mono px-2 py-0.5 bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-md hidden sm:inline-block">CANVA 3D</span>
-      </h1>
-      <p class="text-[11px] text-zinc-400 font-medium hidden sm:block">Perancang Pioneering Instant Tanpa Koordinat</p>
+    <div class="hidden lg:flex items-center gap-2 shrink-0">
+        <svg viewBox="0 0 32 32" class="w-7 h-7" aria-hidden="true">
+          <g stroke="#CDA465" stroke-width="3.2" stroke-linecap="round"><path d="M16 4 5 29"/><path d="M16 4v23"/><path d="M16 4l11 25"/></g>
+          <path d="M11.6 9.500h8.800M11 12.300h10" stroke="#D2483C" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      <h1 class="font-display text-base text-zinc-100 leading-none">PioneerCraft</h1>
     </div>
     <button id="project-title-btn" onclick="renameCurrentProject()" title="Ganti nama karya" class="flex items-center gap-2 min-w-0 max-w-[42vw] md:max-w-xs px-2.5 h-10 rounded-xl hover:bg-zinc-800 transition">
       <span id="project-title" class="truncate text-sm font-bold text-zinc-100">Desain tanpa judul</span>
@@ -203,7 +209,6 @@ input { user-select: text; -webkit-user-select: text; }
 
   <!-- Camera Presets -->
   <div class="hidden xl:flex items-center gap-1 bg-zinc-950 p-1 rounded-xl border border-zinc-800 text-xs font-semibold">
-    <span class="text-[10px] text-zinc-500 uppercase px-2 font-mono">Kamera:</span>
     <button onclick="setCameraView('3d')" id="view-btn-3d" class="view-btn view-btn-active px-2.5 py-1 rounded-lg text-zinc-300 hover:text-white hover:bg-zinc-800 border border-transparent transition"><i class="fa-solid fa-cube text-[10px] mr-1"></i>3D Iso</button>
     <button onclick="setCameraView('front')" id="view-btn-front" class="view-btn px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 border border-transparent transition">Depan</button>
     <button onclick="setCameraView('back')" id="view-btn-back" class="view-btn px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 border border-transparent transition">Belakang</button>
@@ -244,28 +249,13 @@ input { user-select: text; -webkit-user-select: text; }
   <!-- Left Sidebar (Desktop View) -->
   <aside class="hidden md:flex md:w-64 lg:w-80 bg-zinc-900 border-r border-zinc-800 flex-col z-20 shrink-0 overflow-y-auto">
     <div class="p-4 border-b border-zinc-800">
-      <div class="flex items-center justify-between mb-3">
-        <label class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
-          <i class="fa-solid fa-cubes text-amber-500"></i> Perpustakaan Tongkat
-        </label>
-        <span class="text-[10px] text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20 font-mono">PIONEERING</span>
-      </div>
-      <p class="text-xs text-zinc-400 mb-3">Klik tongkat untuk langsung memasang di kanvas:</p>
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-2" id="stick-selector-container"></div>
+      <h2 class="text-sm font-bold text-zinc-100">Tongkat</h2>
+      <p class="text-xs text-zinc-400 mt-0.5 mb-3">Klik untuk memasang di kanvas.</p>
+      <div class="grid gap-2" id="stick-selector-container"></div>
     </div>
-
     <div class="p-4">
-      <label class="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block mb-3">
-        <i class="fa-solid fa-campground text-amber-500 mr-1"></i> Preset Struktur Utama
-      </label>
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
-        <button onclick="loadPreset('tower')" class="p-2.5 bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 rounded-xl text-xs font-semibold text-left text-zinc-300 flex items-center gap-2 transition"><span>🗼</span>Menara</button>
-        <button onclick="loadPreset('bridge')" class="p-2.5 bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 rounded-xl text-xs font-semibold text-left text-zinc-300 flex items-center gap-2 transition"><span>🌉</span>Jembatan</button>
-        <button onclick="loadPreset('rack')" class="p-2.5 bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 rounded-xl text-xs font-semibold text-left text-zinc-300 flex items-center gap-2 transition"><span>🪜</span>Rak Sepatu</button>
-        <button onclick="loadPreset('tripod')" class="p-2.5 bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 rounded-xl text-xs font-semibold text-left text-zinc-300 flex items-center gap-2 transition"><span>🔺</span>Tripod</button>
-        <button onclick="loadPreset('triangle')" class="p-2.5 bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 rounded-xl text-xs font-semibold text-left text-zinc-300 flex items-center gap-2 transition"><span>📐</span>Segitiga</button>
-        <button onclick="loadPreset('starter')" class="p-2.5 bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 rounded-xl text-xs font-semibold text-left text-zinc-300 flex items-center gap-2 transition"><span>🪵</span>Dasar 4 Tongkat</button>
-      </div>
+      <h2 class="text-sm font-bold text-zinc-100 mb-3">Struktur siap pakai</h2>
+      <div class="grid grid-cols-2 gap-2" id="sidebar-presets"></div>
     </div>
   </aside>
 
@@ -275,23 +265,22 @@ input { user-select: text; -webkit-user-select: text; }
 
     <!-- HUD Overlay -->
     <div class="canvas-hud absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
-      <div class="bg-zinc-900/90 backdrop-blur border border-zinc-800 px-3 md:px-4 py-2 md:py-2.5 rounded-2xl shadow-2xl pointer-events-auto flex items-center gap-3 md:gap-4">
+      <div class="bg-zinc-900/90 border border-zinc-800 px-3 md:px-4 py-2 md:py-2.5 rounded-2xl shadow-2xl pointer-events-auto flex items-center gap-3 md:gap-4">
         <div>
-          <span class="text-[9px] md:text-[10px] text-zinc-400 uppercase font-semibold block">Total Tongkat</span>
+          <span class="text-[10px] md:text-xs text-zinc-400 block">Jumlah tongkat</span>
           <span id="hud-stick-count" class="text-sm md:text-base font-bold font-display text-amber-400">0 batang</span>
         </div>
         <div class="h-6 md:h-7 w-px bg-zinc-800"></div>
         <div>
-          <span class="text-[9px] md:text-[10px] text-zinc-400 uppercase font-semibold block">Mode Interaksi</span>
-          <span id="hud-active-mode" class="text-[11px] md:text-xs font-bold font-mono text-emerald-400 flex items-center gap-1">
-            <i class="fa-solid fa-hand-pointer text-[10px]"></i> Drag & Snap
+          <span class="text-[10px] md:text-xs text-zinc-400 block">Mode</span>
+          <span id="hud-active-mode" class="text-xs font-bold text-zinc-200 flex items-center gap-1">
+            <i class="fa-solid fa-hand-pointer text-[10px]"></i> Seret dan tempel
           </span>
         </div>
       </div>
 
-      <div class="hidden lg:flex bg-zinc-900/90 backdrop-blur border border-zinc-800 px-3 py-2 rounded-2xl shadow-2xl text-[11px] text-zinc-300 items-center gap-2">
-        <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i>
-        <span>Klik tongkat & seret seperti Canva. Otomatis Magnet Snap!</span>
+      <div class="hidden lg:block bg-zinc-900/90 border border-zinc-800 px-3 py-2 rounded-lg text-xs text-zinc-300">
+        Seret tongkat untuk memindahkan. Titik yang berdekatan akan menempel.
       </div>
     </div>
 
@@ -319,7 +308,7 @@ input { user-select: text; -webkit-user-select: text; }
 <section id="advanced-bar" class="hidden shrink-0 bg-zinc-900 border-t border-amber-500/30 px-3 pt-2.5 safe-bottom z-30">
   <div class="flex flex-col md:flex-row md:items-end gap-2 md:gap-4">
     <div class="insp md:flex-1">
-      <div class="text-[10px] text-zinc-400 uppercase font-bold tracking-wider mb-1">Posisi (X, Y, Z)</div>
+      <div class="text-xs text-zinc-400 font-semibold mb-1">Posisi (X, Y, Z)</div>
       <div class="grid grid-cols-3 gap-2">
         <div class="num-field" data-id="pos-x" data-axis="X" data-color="text-red-400" data-step="0.5" data-dec="1"></div>
         <div class="num-field" data-id="pos-y" data-axis="Y" data-color="text-green-400" data-step="0.5" data-dec="1"></div>
@@ -327,7 +316,7 @@ input { user-select: text; -webkit-user-select: text; }
       </div>
     </div>
     <div class="insp md:flex-1">
-      <div class="text-[10px] text-zinc-400 uppercase font-bold tracking-wider mb-1">Rotasi (X°, Y°, Z°)</div>
+      <div class="text-xs text-zinc-400 font-semibold mb-1">Rotasi (X°, Y°, Z°)</div>
       <div class="grid grid-cols-3 gap-2">
         <div class="num-field" data-id="rot-x" data-axis="X" data-color="text-red-400" data-step="5" data-dec="0"></div>
         <div class="num-field" data-id="rot-y" data-axis="Y" data-color="text-green-400" data-step="5" data-dec="0"></div>
@@ -353,7 +342,7 @@ input { user-select: text; -webkit-user-select: text; }
 </div><!-- /editor-view -->
 
 <!-- Mobile Bottom Sheets -->
-<div id="sheet-overlay" onclick="closeMobileSheets()" class="fixed inset-0 bg-black/60 z-40 hidden backdrop-blur-sm"></div>
+<div id="sheet-overlay" onclick="closeMobileSheets()" class="fixed inset-0 bg-black/60 z-40 hidden"></div>
 
 <div id="sheet-project" class="bottom-sheet fixed bottom-0 left-0 right-0 bg-zinc-900 border-t border-zinc-800 rounded-t-2xl p-4 z-50">
   <div class="flex items-center justify-between mb-3"><h3 class="font-bold text-sm">Proyek Lokal</h3><button onclick="closeMobileSheets()" class="p-2"><i class="fa-solid fa-xmark"></i></button></div>
@@ -368,25 +357,18 @@ input { user-select: text; -webkit-user-select: text; }
 
 <div id="sheet-sticks" class="bottom-sheet fixed bottom-0 left-0 right-0 bg-zinc-900 border-t border-zinc-800 rounded-t-2xl p-4 z-50 max-h-[60vh] overflow-y-auto">
   <div class="flex items-center justify-between mb-3">
-    <h3 class="font-bold text-sm text-zinc-200">Pilih Tongkat Pioneering</h3>
+    <h3 class="font-bold text-sm text-zinc-200">Pilih tongkat</h3>
     <button onclick="closeMobileSheets()" class="text-zinc-500 hover:text-zinc-300 p-1"><i class="fa-solid fa-xmark text-base"></i></button>
   </div>
-  <div class="grid grid-cols-2 gap-2" id="mobile-stick-selector-container"></div>
+  <div class="grid gap-2" id="mobile-stick-selector-container"></div>
 </div>
 
-<div id="sheet-presets" class="bottom-sheet fixed bottom-0 left-0 right-0 bg-zinc-900 border-t border-zinc-800 rounded-t-2xl p-4 z-50">
+<div id="sheet-presets" class="bottom-sheet fixed bottom-0 left-0 right-0 bg-zinc-900 border-t border-zinc-800 rounded-t-2xl p-4 z-50 max-h-[68dvh] overflow-y-auto">
   <div class="flex items-center justify-between mb-3">
-    <h3 class="font-bold text-sm text-zinc-200">Muat Preset Struktur</h3>
-    <button onclick="closeMobileSheets()" class="text-zinc-500 hover:text-zinc-300 p-1"><i class="fa-solid fa-xmark text-base"></i></button>
+    <h3 class="font-bold text-sm text-zinc-200">Struktur siap pakai</h3>
+    <button onclick="closeMobileSheets()" aria-label="Tutup" class="text-zinc-500 hover:text-zinc-300 p-1"><i class="fa-solid fa-xmark text-base"></i></button>
   </div>
-  <div class="grid grid-cols-2 gap-2">
-    <button onclick="loadPreset('tower'); closeMobileSheets();" class="p-3 bg-zinc-950 border border-zinc-800 rounded-xl text-xs font-semibold text-left text-zinc-200">🗼 Menara</button>
-    <button onclick="loadPreset('bridge'); closeMobileSheets();" class="p-3 bg-zinc-950 border border-zinc-800 rounded-xl text-xs font-semibold text-left text-zinc-200">🌉 Jembatan</button>
-    <button onclick="loadPreset('rack'); closeMobileSheets();" class="p-3 bg-zinc-950 border border-zinc-800 rounded-xl text-xs font-semibold text-left text-zinc-200">🪜 Rak Sepatu</button>
-    <button onclick="loadPreset('tripod'); closeMobileSheets();" class="p-3 bg-zinc-950 border border-zinc-800 rounded-xl text-xs font-semibold text-left text-zinc-200">🔺 Tripod</button>
-    <button onclick="loadPreset('triangle'); closeMobileSheets();" class="p-3 bg-zinc-950 border border-zinc-800 rounded-xl text-xs font-semibold text-left text-zinc-200">📐 Segitiga</button>
-    <button onclick="loadPreset('starter'); closeMobileSheets();" class="p-3 bg-zinc-950 border border-zinc-800 rounded-xl text-xs font-semibold text-left text-zinc-200">🪵 Dasar 4 Tongkat</button>
-  </div>
+  <div class="grid grid-cols-3 gap-2" id="mobile-presets"></div>
 </div>
 
 <div id="sheet-camera" class="bottom-sheet fixed bottom-0 left-0 right-0 bg-zinc-900 border-t border-zinc-800 rounded-t-2xl p-4 z-50">
@@ -428,9 +410,9 @@ const STICK_COLORS = [
 
 // Hanya 3 ukuran tongkat untuk saat ini
 const PIONEERING_STICKS = [
-  { id: 'stick_60', name: 'Tongkat 60 cm', length: 6, radius: 0.16, icon: '🪵' },
-  { id: 'stick_120', name: 'Tongkat 120 cm', length: 12, radius: 0.18, icon: '🪵' },
-  { id: 'stick_150', name: 'Tongkat 150 cm', length: 15, radius: 0.19, icon: '🪵' }
+  { id: 'stick_60', name: 'Tongkat 60 cm', length: 6, radius: 0.16 },
+  { id: 'stick_120', name: 'Tongkat 120 cm', length: 12, radius: 0.18 },
+  { id: 'stick_150', name: 'Tongkat 150 cm', length: 15, radius: 0.19 }
 ];
 
 let state = {
@@ -502,7 +484,7 @@ function init3DStudio() {
   container.innerHTML = '';
 
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x09090b);
+  scene.background = new THREE.Color(0x0E0D0B);
 
   camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
   camera.position.set(18, 14, 20);
@@ -537,7 +519,7 @@ function init3DStudio() {
   scene.add(sun);
 
   // Ground Grid (tema gelap)
-  const grid = new THREE.GridHelper(GRID_SIZE, GRID_SIZE, 0x52525b, 0x27272a);
+  const grid = new THREE.GridHelper(GRID_SIZE, GRID_SIZE, 0x5C5143, 0x2C2721);
   grid.position.y = -0.01;
   scene.add(grid);
 
@@ -698,7 +680,7 @@ function rebuildOutlines() {
     if (child.geometry) child.geometry.dispose();
   }
   state.selectedSticks.forEach(stick => {
-    selectionOutlineGroup.add(new THREE.BoxHelper(stick, 0xf59e0b));
+    selectionOutlineGroup.add(new THREE.BoxHelper(stick, 0xEBD3A4));
   });
 }
 
@@ -1022,48 +1004,190 @@ function clearStudioScene() {
   showToast('Kanvas dibersihkan');
 }
 
-function loadPreset(type) {
-  clearStudioScene();
-  const def = PIONEERING_STICKS[2]; // 150cm
 
-  if (type === 'tripod') {
-    for (let i = 0; i < 3; i++) {
-      const angle = (i * Math.PI * 2) / 3;
-      const stick = createStickGeometry(def, 'natural');
-      stick.position.set(Math.cos(angle) * 3, 5.5, Math.sin(angle) * 3);
-      stick.rotation.set(0, -angle, Math.PI / 6);
-      scene.add(stick); state.sticksInScene.push(stick);
+/* ---------- Ilustrasi: digambar dari data tongkat yang sama dengan preset ---------- */
+function presetSpec(type) {
+  const L = 'stick_150', S = 'stick_60', H = Math.PI / 2;
+  const t = (stickId, colorId, position, rotation = [0, 0, 0]) => ({ stickId, colorId, position, rotation });
+  const alongX = (id, c, p) => t(id, c, p, [0, 0, H]);
+  const alongZ = (id, c, p) => t(id, c, p, [0, H, H]);
+  if (type === 'tripod') return [0, 1, 2].map(i => {
+    const a = i * Math.PI * 2 / 3;
+    return t(L, 'natural', [Math.cos(a) * 3, 6.6, Math.sin(a) * 3], [0, -a, Math.PI / 6]);
+  });
+  if (type === 'triangle') return [0, 1, 2].map(i => {
+    const a = i * Math.PI * 2 / 3, r = 3.46;  // sisi segitiga 120 cm, ujung tongkat dilebihkan untuk ikatan
+    return t(L, 'natural', [Math.sin(a) * r, 0.2 + i * 0.3, -Math.cos(a) * r], [0, -a, H]);
+  });
+  if (type === 'tower') {
+    const legs = [0, 1, 2, 3].map(i => {
+      const a = i * H + Math.PI / 4;
+      return t(L, 'natural', [Math.cos(a) * 4, 7.3, Math.sin(a) * 4], [0, -a, Math.PI / 12]);
+    });
+    // palang pengikat di dua ketinggian supaya keempat kaki tersambung
+    const braces = [['stick_120', 3], ['stick_60', 11]].flatMap(([id, y]) => {
+      const half = (4 - (y - 7.3) * 0.268) * Math.SQRT1_2 + 0.3;
+      return [-1, 1].flatMap(n => [alongX(id, 'light', [0, y, n * half]), alongZ(id, 'light', [n * half, y + 0.35, 0])]);
+    });
+    return legs.concat(braces);
+  }
+  if (type === 'bridge') return [
+    alongX(L, 'dark', [0, 0.2, -2.5]), alongX(L, 'dark', [0, 0.2, 2.5]),
+    ...[-7, -4.2, -1.4, 1.4, 4.2, 7].map(x => alongZ(S, 'light', [x, 0.6, 0]))
+  ];
+  if (type === 'rack') {
+    const out = [];
+    [-6, 6].forEach(x => [-1.8, 1.8].forEach(z => out.push(t(S, 'natural', [x, 3, z]))));
+    [1.6, 4.8].forEach(y => {
+      [-6, 6].forEach(x => out.push(alongZ(S, 'light', [x, y, 0])));
+      [-1.8, -0.6, 0.6, 1.8].forEach(z => out.push(alongX(L, 'dark', [0, y + 0.35, z])));
+    });
+    return out;
+  }
+  return [
+    alongX(L, 'natural', [0, 0.2, -2]), alongX(L, 'natural', [0, 0.2, 2]),
+    alongZ(L, 'light', [-3, 0.6, 0]), alongZ(L, 'light', [3, 0.6, 0])
+  ];
+}
+
+function specToSegments(spec) {
+  return spec.map(d => {
+    const def = getStickDef(d.stickId);
+    const c = new THREE.Vector3(...d.position);
+    const h = new THREE.Vector3(0, def.length / 2, 0).applyEuler(new THREE.Euler(...d.rotation));
+    return { a: c.clone().sub(h), b: c.clone().add(h), color: getColorDef(d.colorId).hex };
+  });
+}
+
+// Gambar teknik isometrik: tongkat dipotong kecil agar urutan depan-belakang benar, lalu diberi ikatan tali
+function drawStructure(segs, { yaw = 0.6, pitch = 0.45, w = 8, flag = null, animate = false } = {}) {
+  const SCALE = 20, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const proj = v => {
+    const x = v.x * cy - v.z * sy, d = v.x * sy + v.z * cy;
+    return { x: x * SCALE, y: (d * sp - v.y * cp) * SCALE, k: d * cp + v.y * sp };
+  };
+  const f = n => n.toFixed(1);
+  const line = (p, q, color, width, cap = 'butt') => `<line x1="${f(p.x)}" y1="${f(p.y)}" x2="${f(q.x)}" y2="${f(q.y)}" stroke="${color}" stroke-width="${width}" stroke-linecap="${cap}"/>`;
+  const items = [], pts = [];
+  const delay = i => animate ? ` class="st" style="animation-delay:${i * 55}ms"` : '';
+
+  segs.forEach((s, i) => {
+    const A = proj(s.a), B = proj(s.b);
+    pts.push(A, B);
+    const len = Math.hypot(B.x - A.x, B.y - A.y) || 1;
+    const ux = (B.x - A.x) / len, uy = (B.y - A.y) / len, nx = -uy, ny = ux;
+    const n = Math.max(1, Math.ceil(s.a.distanceTo(s.b) / 0.6));
+    for (let j = 0; j < n; j++) {
+      const p = proj(s.a.clone().lerp(s.b, j / n)), q = proj(s.a.clone().lerp(s.b, (j + 1) / n));
+      const off = (pt, o) => ({ x: pt.x + nx * o, y: pt.y + ny * o });
+      const q2 = { x: q.x + ux * 0.7, y: q.y + uy * 0.7 };
+      let g = line(p, q2, s.color, w) + line(off(p, w / 2), off(q2, w / 2), '#0E0D0B', 1.4) + line(off(p, -w / 2), off(q2, -w / 2), '#0E0D0B', 1.4)
+            + line(off(p, -w / 5), off(q2, -w / 5), 'rgba(255,255,255,.22)', w / 6);
+      // penampang potongan kayu di kedua ujung
+      const end = pt => `<ellipse cx="${f(pt.x)}" cy="${f(pt.y)}" rx="${f(w / 5)}" ry="${f(w / 2)}" transform="rotate(${f(Math.atan2(uy, ux) * 180 / Math.PI)} ${f(pt.x)} ${f(pt.y)})" fill="#E8CFA0" stroke="#0E0D0B" stroke-width="1.2"/>`;
+      if (j === 0) g += end(p);
+      if (j === n - 1) g += end(q);
+      items.push({ k: (p.k + q.k) / 2, svg: `<g${delay(i)}>${g}</g>` });
     }
-  } else if (type === 'triangle') {
-    const s1 = createStickGeometry(def, 'natural'); s1.position.set(0, 0.2, -3); s1.rotation.z = Math.PI / 2; scene.add(s1); state.sticksInScene.push(s1);
-    const s2 = createStickGeometry(def, 'natural'); s2.position.set(-2, 0.2, 0); s2.rotation.set(0, Math.PI/3, Math.PI/2); scene.add(s2); state.sticksInScene.push(s2);
-    const s3 = createStickGeometry(def, 'natural'); s3.position.set(2, 0.2, 0); s3.rotation.set(0, -Math.PI/3, Math.PI/2); scene.add(s3); state.sticksInScene.push(s3);
-  } else if (type === 'tower') {
-    for (let i = 0; i < 4; i++) {
-      const angle = (i * Math.PI / 2) + Math.PI / 4;
-      const stick = createStickGeometry(PIONEERING_STICKS[2], 'natural');
-      stick.position.set(Math.cos(angle) * 4, 8, Math.sin(angle) * 4);
-      stick.rotation.set(0, -angle, Math.PI / 12);
-      scene.add(stick); state.sticksInScene.push(stick);
+  });
+
+  // Ikatan: cari titik temu antar tongkat
+  const joints = [];
+  for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+    const p = new THREE.Vector3(), q = new THREE.Vector3();
+    let best = 9;
+    for (let n = 0; n <= 60; n++) {
+      const v = segs[i].a.clone().lerp(segs[i].b, n / 60);
+      const c = new THREE.Line3(segs[j].a, segs[j].b).closestPointToPoint(v, true, new THREE.Vector3());
+      const d = v.distanceTo(c);
+      if (d < best) { best = d; p.copy(v); q.copy(c); }
     }
-  } else if (type === 'bridge') {
-    const r1 = createStickGeometry(PIONEERING_STICKS[2], 'dark'); r1.position.set(0, 0.2, -2.5); r1.rotation.z = Math.PI / 2; scene.add(r1); state.sticksInScene.push(r1);
-    const r2 = createStickGeometry(PIONEERING_STICKS[2], 'dark'); r2.position.set(0, 0.2, 2.5); r2.rotation.z = Math.PI / 2; scene.add(r2); state.sticksInScene.push(r2);
-    for (let x = -8; x <= 8; x += 3) {
-      const p = createStickGeometry(PIONEERING_STICKS[0], 'light');
-      p.position.set(x, 0.6, 0); p.rotation.set(0, Math.PI / 2, Math.PI / 2);
-      scene.add(p); state.sticksInScene.push(p);
-    }
-  } else {
-    const s1 = createStickGeometry(def, 'natural'); s1.position.set(0, 0.2, -2); s1.rotation.z = Math.PI / 2; scene.add(s1); state.sticksInScene.push(s1);
-    const s2 = createStickGeometry(def, 'natural'); s2.position.set(0, 0.2, 2); s2.rotation.z = Math.PI / 2; scene.add(s2); state.sticksInScene.push(s2);
-    const c1 = createStickGeometry(def, 'light'); c1.position.set(-3, 0.6, 0); c1.rotation.set(0, Math.PI / 2, Math.PI / 2); scene.add(c1); state.sticksInScene.push(c1);
-    const c2 = createStickGeometry(def, 'light'); c2.position.set(3, 0.6, 0); c2.rotation.set(0, Math.PI / 2, Math.PI / 2); scene.add(c2); state.sticksInScene.push(c2);
+    if (best > 0.8) continue;
+    const m = p.add(q).multiplyScalar(0.5);
+    if (!joints.some(o => o.m.distanceTo(m) < 1.1)) joints.push({ m, i, j });
+  }
+  joints.forEach(o => {
+    const c = proj(o.m);
+    let g = '';
+    [o.i, o.j].forEach((idx, turn) => {
+      const A = proj(segs[idx].a), B = proj(segs[idx].b), len = Math.hypot(B.x - A.x, B.y - A.y) || 1;
+      const ux = (B.x - A.x) / len, uy = (B.y - A.y) / len, r = w * 0.68;
+      (turn ? [-1.7, 1.7] : [-3, 0, 3]).forEach(off => {
+        const p = { x: c.x + ux * off - uy * r, y: c.y + uy * off + ux * r };
+        const q = { x: c.x + ux * off + uy * r, y: c.y + uy * off - ux * r };
+        g += line(p, q, '#0E0D0B', 3.4, 'round') + line(p, q, '#EBD3A4', 1.9, 'round');
+      });
+    });
+    items.push({ k: c.k + 0.7, svg: `<g${delay(segs.length + 2)}>${g}</g>` });
+  });
+
+  if (flag) {
+    const t = proj(flag), u = SCALE * 0.9;
+    pts.push({ x: t.x + u * 4.4, y: t.y });
+    items.push({ k: 999, svg: `<g${delay(segs.length + 5)} stroke="#0E0D0B" stroke-width="1.2"><path d="M${f(t.x)} ${f(t.y)}q${u} -6 ${u * 2} 0t${u * 2} 0v${u}q-${u} 6 -${u * 2} 0t-${u * 2} 0z" fill="#C93A2F"/><path d="M${f(t.x)} ${f(t.y + u)}q${u} -6 ${u * 2} 0t${u * 2} 0v${u}q-${u} 6 -${u * 2} 0t-${u * 2} 0z" fill="#F1EBDE"/></g>` });
   }
 
+  items.sort((a, b) => a.k - b.k);
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y), pad = w * 1.6;
+  const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad;
+  const vw = Math.max(...xs) - x0 + pad, vh = Math.max(...ys) - y0 + pad;
+  return `<svg viewBox="${f(x0)} ${f(y0)} ${f(vw)} ${f(vh)}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"${animate ? ' class="draw"' : ''}>${items.map(i => i.svg).join('')}</svg>`;
+}
+
+function presetArt(type) {
+  if (!type) return '<svg viewBox="0 0 80 60" aria-hidden="true"><path d="M40 14 72 32 40 50 8 32Z" fill="none" stroke="#6E6557" stroke-width="1.5" stroke-dasharray="4 4"/><path d="M40 23v18M31 32h18" stroke="#CDA465" stroke-width="3" stroke-linecap="round"/></svg>';
+  const wide = { bridge: 9, rack: 8, starter: 9, triangle: 9 };
+  return drawStructure(specToSegments(presetSpec(type)), { w: wide[type] || 9 });
+}
+
+function heroArt() {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), segs = [];
+  const add = (a, b, color = '#B98245') => segs.push({ a, b, color });
+  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  const leg = (c, y) => { const r = 4.2 - y * 0.14; return V(c[0] * r, y, c[1] * r); };
+  corners.forEach(c => add(leg(c, 0), leg(c, 14)));
+  corners.forEach((c, i) => {
+    const d = corners[(i + 1) % 4];
+    add(leg(c, 3), leg(d, 3), '#D6A76A');
+    add(leg(c, 3), leg(d, 9.5), '#8B5A2B');
+    add(leg(d, 3), leg(c, 9.5), '#8B5A2B');
+    add(leg(c, 9.5), leg(d, 9.5), '#D6A76A');
+  });
+  [-1.6, 0, 1.6].forEach(z => add(V(-3.4, 10, z), V(3.4, 10, z), '#D6A76A'));
+  add(V(0, 10, 0), V(0, 18.5, 0), '#754C29');
+  return drawStructure(segs, { yaw: 0.55, pitch: 0.34, w: 7.5, flag: V(0, 18.5, 0), animate: true });
+}
+
+function stickArt(def) {
+  const len = def.length * 10;  // panjang gambar sebanding dengan panjang asli
+  return `<svg viewBox="0 0 160 14" class="w-full h-3.5" preserveAspectRatio="xMinYMid meet" aria-hidden="true"><rect x="1" y="2" width="${len}" height="10" rx="3" fill="#B98245"/><path d="M4 5h${len - 8}" stroke="#D6A76A" stroke-width="1.5"/><path d="M11 2v10M14 2v10M${len - 12} 2v10M${len - 9} 2v10" stroke="#EBD3A4" stroke-width="1.8"/></svg>`;
+}
+
+function buildPresetButtons() {
+  [['sidebar-presets', false], ['mobile-presets', true]].forEach(([id, closes]) => {
+    const box = document.getElementById(id);
+    box.innerHTML = '';
+    TEMPLATES.filter(t => t.id).forEach(t => {
+      const b = document.createElement('button');
+      b.className = 'rounded-lg bg-zinc-950 border border-zinc-800 hover:border-amber-500 p-2 flex flex-col items-center gap-1.5 transition';
+      b.innerHTML = `<span class="art block w-full h-16">${presetArt(t.id)}</span><span class="text-xs font-semibold text-zinc-300">${t.name}</span>`;
+      b.onclick = () => { loadPreset(t.id); if (closes) closeMobileSheets(); };
+      box.appendChild(b);
+    });
+  });
+}
+
+function loadPreset(type) {
+  clearStudioScene();
+  presetSpec(type).forEach(d => {
+    const stick = createStickGeometry(getStickDef(d.stickId), d.colorId);
+    stick.position.set(...d.position);
+    stick.rotation.set(...d.rotation);
+    scene.add(stick); state.sticksInScene.push(stick);
+  });
   saveStateToHistory();
   updateStickCountHUD();
-  showToast(`Preset ${type.toUpperCase()} dimuat`);
+  showToast(`${TEMPLATES.find(t => t.id === type)?.name || 'Struktur'} dimuat`);
 }
 
 function setupUI() {
@@ -1077,19 +1201,13 @@ function setupUI() {
     container.innerHTML = '';
     PIONEERING_STICKS.forEach(stick => {
       const btn = document.createElement('button');
-      btn.className = `stick-option p-2.5 rounded-xl border border-zinc-800 bg-zinc-950 hover:border-zinc-700 text-left transition flex items-center gap-2 ${stick.id === state.selectedStickId ? 'stick-option-active' : ''}`;
+      btn.className = `stick-option w-full px-3 py-2.5 rounded-lg border border-zinc-800 bg-zinc-950 hover:border-amber-500 text-left transition ${stick.id === state.selectedStickId ? 'stick-option-active' : ''}`;
       btn.onclick = () => {
         state.selectedStickId = stick.id;
         addStickToCanvas(stick.id);
         closeMobileSheets();
       };
-      btn.innerHTML = `
-        <span class="text-base">${stick.icon}</span>
-        <div>
-          <div class="text-xs font-bold text-zinc-200">${stick.name}</div>
-          <div class="text-[10px] text-zinc-500 font-mono">P: ${stick.length * 10}cm</div>
-        </div>
-      `;
+      btn.innerHTML = `<div class="text-xs font-bold text-zinc-200 mb-1.5">${stick.name}</div>${stickArt(stick)}`;
       container.appendChild(btn);
     });
   });
@@ -1457,13 +1575,13 @@ function exportCurrentProject() {
 
 /* ---------- Beranda: template & kartu karya ---------- */
 const TEMPLATES = [
-  { id: null, name: 'Kosong', icon: '➕' },
-  { id: 'tower', name: 'Menara', icon: '🗼' },
-  { id: 'bridge', name: 'Jembatan', icon: '🌉' },
-  { id: 'rack', name: 'Rak Sepatu', icon: '🪜' },
-  { id: 'tripod', name: 'Tripod', icon: '🔺' },
-  { id: 'triangle', name: 'Segitiga', icon: '📐' },
-  { id: 'starter', name: 'Dasar 4 Tongkat', icon: '🪵' }
+  { id: null, name: 'Kosong' },
+  { id: 'tower', name: 'Menara' },
+  { id: 'bridge', name: 'Jembatan' },
+  { id: 'rack', name: 'Rak sepatu' },
+  { id: 'tripod', name: 'Kaki tiga' },
+  { id: 'triangle', name: 'Segitiga' },
+  { id: 'starter', name: 'Bingkai dasar' }
 ];
 
 function buildTemplates() {
@@ -1471,10 +1589,11 @@ function buildTemplates() {
   row.innerHTML = '';
   TEMPLATES.forEach(t => {
     const b = document.createElement('button');
-    b.className = 'group shrink-0 snap-start w-28 md:w-36 text-left';
+    b.className = 'group shrink-0 snap-start w-32 lg:w-auto text-left';
     b.innerHTML = `
-      <div class="aspect-[4/3] rounded-2xl bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-800 group-hover:border-amber-500/60 flex items-center justify-center text-4xl transition">${t.icon}</div>
-      <div class="text-xs font-semibold text-zinc-300 mt-1.5 truncate">${t.name}</div>`;
+      <div class="art aspect-square rounded-xl bg-zinc-900 border border-zinc-800 group-hover:border-amber-500 p-3 transition">${presetArt(t.id)}</div>
+      <div class="text-sm font-semibold text-zinc-200 mt-2 truncate">${t.name}</div>
+      <div class="text-xs text-zinc-500">${t.id ? presetSpec(t.id).length + ' tongkat' : 'Mulai bebas'}</div>`;
     b.onclick = () => newProject(t.id);
     row.appendChild(b);
   });
@@ -1503,7 +1622,7 @@ function buildProjectCard(p) {
   info.innerHTML = `
     <div class="min-w-0 flex-1">
       <div class="text-sm font-bold truncate">${escapeHtml(p.name || DEFAULT_NAME)}</div>
-      <div class="text-[11px] text-zinc-500 mt-0.5 truncate">${(p.sticks || []).length} batang &middot; ${escapeHtml(timeAgo(p.updatedAt))}</div>
+      <div class="text-[11px] text-zinc-500 mt-0.5 truncate">${(p.sticks || []).length} tongkat, ${escapeHtml(timeAgo(p.updatedAt))}</div>
     </div>
     <button class="menu-btn w-9 h-9 shrink-0 rounded-lg hover:bg-zinc-800 text-zinc-400" aria-label="Menu karya"><i class="fa-solid fa-ellipsis-vertical"></i></button>`;
   info.querySelector('.menu-btn').onclick = (e) => { e.stopPropagation(); openCardMenu(p.id, e.currentTarget); };
@@ -1646,6 +1765,15 @@ window.addEventListener('pagehide', flushSave);
 function initApp() {
   migrateLegacyProjects();
   buildTemplates();
+  buildPresetButtons();
+  document.getElementById('hero-art').innerHTML = heroArt();
+  // animasi merakit hanya sekali, tidak diulang saat kembali ke Beranda
+  setTimeout(() => document.querySelector('#hero-art svg').classList.remove('draw'), 2600);
+  document.getElementById('empty-art').innerHTML = drawStructure(specToSegments([
+    { stickId: 'stick_120', colorId: 'natural', position: [0, 0, 0], rotation: [0, 0, Math.PI / 2] },
+    { stickId: 'stick_120', colorId: 'light', position: [0.8, 0, 1.3], rotation: [0, 0.12, Math.PI / 2] },
+    { stickId: 'stick_120', colorId: 'dark', position: [-0.3, 0.9, 0.6], rotation: [0, -0.1, Math.PI / 2] }
+  ]), { w: 9 });
   renderHome();
   // Minta browser/WebView agar tidak menghapus data situs secara otomatis
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) {}
